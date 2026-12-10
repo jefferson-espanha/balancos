@@ -1,4 +1,5 @@
 import os
+import re
 from nicegui import ui
 
 
@@ -9,6 +10,36 @@ def formatar_brl(valor: float) -> str:
   parte_inteira, parte_decimal = f"{absoluto:,.2f}".split(".")
   inteira_br = parte_inteira.replace(",", ".")
   return f"{sinal}R$ {inteira_br},{parte_decimal}"
+
+
+def parsear_brl(texto: str, fallback: float = 0.0) -> float:
+  if texto is None:
+    return fallback
+  limpo = str(texto).strip()
+  if not limpo:
+    return 0.0
+  negativo = limpo.startswith("-") or ("(" in limpo and ")" in limpo)
+  limpo = re.sub(r"[^\d,\.]", "", limpo)
+  if not limpo:
+    return 0.0
+
+  if "," in limpo and "." in limpo:
+    if limpo.rfind(",") > limpo.rfind("."):
+      limpo = limpo.replace(".", "").replace(",", ".")
+    else:
+      limpo = limpo.replace(",", "")
+  elif "," in limpo:
+    limpo = limpo.replace(".", "").replace(",", ".")
+  elif "." in limpo:
+    # Se houver mais de um ponto, trata pontos como milhar
+    if limpo.count(".") > 1:
+      limpo = limpo.replace(".", "")
+
+  try:
+    val = float(limpo)
+    return -abs(val) if negativo else val
+  except ValueError:
+    return fallback
 
 
 def formatar_indice(numerador: float, denominador: float) -> str:
@@ -23,13 +54,35 @@ def formatar_pct(parte: float, total: float) -> str:
   return f"{((parte / total) * 100):.2f}%".replace(".", ",")
 
 
-def criar_campo_moeda(label: str, valor_inicial: float):
-  return ui.number(
-      label=label,
-      value=float(valor_inicial),
-      format="%.2f",
-      step=1000.0,
-  ).classes("w-full")
+class CampoMoedaBR:
+
+  def __init__(self, label: str, valor_inicial: float):
+    self.valor: float = float(valor_inicial or 0.0)
+    self._callbacks: list = []
+    self.input = ui.input(
+        label=label,
+        value=formatar_brl(self.valor),
+    ).classes("w-full")
+    self.input.on("change", self._ao_alterar)
+    self.input.on("blur", self._ao_sair_foco)
+
+  def _ao_alterar(self, _=None):
+    novo = parsear_brl(self.input.value, fallback=self.valor)
+    if novo != self.valor:
+      self.valor = novo
+      for cb in self._callbacks:
+        cb()
+
+  def _ao_sair_foco(self, _=None):
+    self._ao_alterar()
+    self.input.value = formatar_brl(self.valor)
+
+  def on_change(self, callback):
+    self._callbacks.append(callback)
+
+
+def criar_campo_moeda(label: str, valor_inicial: float) -> CampoMoedaBR:
+  return CampoMoedaBR(label=label, valor_inicial=valor_inicial)
 
 
 def montar_aba_patrimonial():
@@ -105,22 +158,22 @@ def montar_aba_patrimonial():
     lbl_anc_resumo = ui.label().classes("font-bold mt-2")
     lbl_anc_detalhe = ui.label()
     lbl_anc_vs_pnc = ui.label()
-    lbl_alerta_pat = ui.label().classes("font-bold mt-2")
+    lbl_alerta_pat = ui.label().classes("font-bold mt-2 text-red-700")
 
   def recalcular_patrimonial(_=None):
-    cx = float(caixa_equiv.value or 0.0)
-    ac = float(ativo_circ.value or 0.0)
-    est = float(estoques.value or 0.0)
-    pc = float(passivo_circ.value or 0.0)
-    af = float(ativo_fin.value or 0.0)
-    pf = float(passivo_fin.value or 0.0)
-    trab = float(obrig_trab_prev.value or 0.0)
+    cx = caixa_equiv.valor
+    ac = ativo_circ.valor
+    est = estoques.valor
+    pc = passivo_circ.valor
+    af = ativo_fin.valor
+    pf = passivo_fin.valor
+    trab = obrig_trab_prev.valor
 
-    rlp = float(realizavel_lp.value or 0.0)
-    imo = float(imobilizado.value or 0.0)
-    intang = float(intangivel.value or 0.0)
-    anc = float(ativo_nao_circ.value or 0.0)
-    pnc = float(passivo_nao_circ.value or 0.0)
+    rlp = realizavel_lp.valor
+    imo = imobilizado.valor
+    intang = intangivel.valor
+    anc = ativo_nao_circ.valor
+    pnc = passivo_nao_circ.valor
 
     liq_imed = formatar_indice(cx, pc)
     liq_seca = formatar_indice(ac - est, pc)
@@ -188,7 +241,9 @@ def montar_aba_patrimonial():
 
     if alertas:
       lbl_alerta_pat.text = "Alertas Patrimoniais: " + " | ".join(alertas)
-      lbl_alerta_pat.classes(replace="font-bold mt-2 text-warning")
+      lbl_alerta_pat.classes(
+          replace="font-bold mt-2 p-2 rounded bg-red-1 text-red-700"
+      )
     else:
       lbl_alerta_pat.text = (
           "Controle Interno: indicadores dentro das faixas de referência."
@@ -213,7 +268,7 @@ def montar_aba_patrimonial():
       provisoes_lp,
       passivo_fin,
   ):
-    campo.on_value_change(recalcular_patrimonial)
+    campo.on_change(recalcular_patrimonial)
 
   recalcular_patrimonial()
 
