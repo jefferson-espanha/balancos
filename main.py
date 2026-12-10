@@ -2,6 +2,7 @@ import os
 import re
 from nicegui import ui
 
+
 def formatar_brl(valor: float) -> str:
   numero = float(valor or 0.0)
   sinal = "-" if numero < 0 else ""
@@ -548,6 +549,175 @@ def montar_aba_financeiro():
   recalcular_financeiro()
 
 
+def montar_aba_variacoes_patrimoniais():
+  ui.label(
+      "Variações Patrimoniais (Anexo 15) — VPA, VPD e Resultado Patrimonial"
+  ).classes("text-h6 font-bold")
+  ui.label(
+      "Análise das Variações Patrimoniais Aumentativas e Diminutivas "
+      "consolidadas de 2025 em padrão monetário."
+  ).classes("text-caption text-grey-7 mb-2")
+
+  with ui.row().classes("w-full gap-4 items-start"):
+    with ui.column().classes("w-full md:w-1/2 gap-2"):
+      ui.label("Variações Patrimoniais Aumentativas (VPA)").classes(
+          "font-bold text-primary"
+      )
+      vpa_trib = criar_campo_moeda(
+          "Impostos, Taxas e Contrib. de Melhoria (R$)", 84608877.68
+      )
+      vpa_contrib = criar_campo_moeda("Contribuições (R$)", 27707582.07)
+      vpa_transf = criar_campo_moeda(
+          "Transferências e Delegações Recebidas (R$)", 568156437.97
+      )
+      vpa_ganhos_ativos = criar_campo_moeda(
+          "Valorização e Ganhos com Ativos (R$)", 54034960.20
+      )
+      vpa_reavaliacao = criar_campo_moeda(
+          "Reavaliação de Ativos (R$)", 53681087.91
+      )
+      vpa_fin = criar_campo_moeda("VPA Financeiras (R$)", 12099062.56)
+      vpa_outras = criar_campo_moeda(
+          "Outras Variações Patrimoniais Aumentativas (R$)", 576265489.44
+      )
+      vpa_total = criar_campo_moeda(
+          "Total das Variações Patrimoniais Aumentativas (R$)", 1323218759.17
+      )
+
+    with ui.column().classes("w-full md:w-1/2 gap-2"):
+      ui.label("Variações Patrimoniais Diminutivas (VPD)").classes(
+          "font-bold text-primary"
+      )
+      vpd_pessoal = criar_campo_moeda(
+          "Pessoal e Encargos (R$)", 265427949.59
+      )
+      vpd_benef = criar_campo_moeda(
+          "Benefícios Previdenciários e Assistenciais (R$)", 60564734.97
+      )
+      vpd_uso_bens = criar_campo_moeda(
+          "Uso de Bens, Serviços e Consumo de Capital Fixo (R$)", 227053751.45
+      )
+      vpd_depreciacao = criar_campo_moeda(
+          "Depreciação, Amortização e Exaustão (R$)", 5888714.33
+      )
+      vpd_transf = criar_campo_moeda(
+          "Transferências e Delegações Concedidas (R$)", 101176386.01
+      )
+      vpd_perdas_ativos = criar_campo_moeda(
+          "Desvalorização e Perdas de Ativos (R$)", 17981532.16
+      )
+      vpd_outras = criar_campo_moeda(
+          "Outras Variações Patrimoniais Diminutivas (R$)", 602725018.97
+      )
+      vpd_provisoes = criar_campo_moeda(
+          "VPD de Constituição de Provisões (R$)", 592696219.58
+      )
+      vpd_total = criar_campo_moeda(
+          "Total das Variações Patrimoniais Diminutivas (R$)", 1285367177.04
+      )
+
+  card_vp = ui.card().classes("w-full mt-4 bg-grey-1")
+  with card_vp:
+    ui.label("Indicadores e Alertas — Variações Patrimoniais").classes(
+        "font-bold text-subtitle1"
+    )
+    lbl_res_pat = ui.label().classes("font-bold")
+    lbl_vpa_composicao = ui.label()
+    lbl_vpd_composicao = ui.label()
+    lbl_alerta_vp = ui.label().classes("font-bold mt-2 text-red-700")
+
+  def recalcular_vp(_=None):
+    vpa_t = vpa_total.valor
+    vpd_t = vpd_total.valor
+    resultado = vpa_t - vpd_t
+
+    t_rec = vpa_transf.valor
+    reav = vpa_reavaliacao.valor
+    pess = vpd_pessoal.valor
+    prev = vpd_benef.valor
+    prov = vpd_provisoes.valor
+    dep = vpd_depreciacao.valor
+    _ = vpa_trib.valor
+    _ = vpa_contrib.valor
+    _ = vpa_ganhos_ativos.valor
+    _ = vpa_fin.valor
+    _ = vpa_outras.valor
+    _ = vpd_uso_bens.valor
+    _ = vpd_transf.valor
+    _ = vpd_perdas_ativos.valor
+    _ = vpd_outras.valor
+
+    lbl_res_pat.text = (
+        f"Resultado Patrimonial do Período (VPA {formatar_brl(vpa_t)} - "
+        f"VPD {formatar_brl(vpd_t)}): {formatar_brl(resultado)}"
+    )
+    lbl_vpa_composicao.text = (
+        f"Transferências Recebidas ({formatar_brl(t_rec)}) sobre VPA Total: "
+        f"{formatar_pct(t_rec, vpa_t)} | Reavaliação de Ativos: "
+        f"{formatar_brl(reav)}"
+    )
+    lbl_vpd_composicao.text = (
+        f"Pessoal e Encargos ({formatar_brl(pess)}) + Benefícios "
+        f"({formatar_brl(prev)}): {formatar_brl(pess + prev)} sobre VPD "
+        f"Total ({formatar_pct(pess + prev, vpd_t)}) | Constituição de "
+        f"Provisões: {formatar_brl(prov)} | Depreciação: {formatar_brl(dep)}"
+    )
+
+    alertas = []
+    if resultado < 0:
+      alertas.append(
+          f"Déficit patrimonial no período de {formatar_brl(abs(resultado))}."
+      )
+    if vpa_t > 0 and (t_rec / vpa_t) > 0.40:
+      alertas.append(
+          f"Alta dependência de transferências recebidas "
+          f"({formatar_brl(t_rec)}, {formatar_pct(t_rec, vpa_t)} da VPA)."
+      )
+    if vpd_t > 0 and (prov / vpd_t) > 0.30:
+      alertas.append(
+          f"Constituição de provisões ({formatar_brl(prov)}) representa "
+          f"{formatar_pct(prov, vpd_t)} da VPD — revisar premissas "
+          "atuariais/judiciais."
+      )
+
+    if alertas:
+      lbl_alerta_vp.text = (
+          "Alertas de Variações Patrimoniais: " + " | ".join(alertas)
+      )
+      lbl_alerta_vp.classes(
+          replace="font-bold mt-2 p-2 rounded bg-red-1 text-red-700"
+      )
+    else:
+      lbl_alerta_vp.text = (
+          "Controle Interno: resultado patrimonial superavitário e sem "
+          "alertas críticos."
+      )
+      lbl_alerta_vp.classes(replace="font-bold mt-2 text-positive")
+
+  for campo in (
+      vpa_trib,
+      vpa_contrib,
+      vpa_transf,
+      vpa_ganhos_ativos,
+      vpa_reavaliacao,
+      vpa_fin,
+      vpa_outras,
+      vpa_total,
+      vpd_pessoal,
+      vpd_benef,
+      vpd_uso_bens,
+      vpd_depreciacao,
+      vpd_transf,
+      vpd_perdas_ativos,
+      vpd_outras,
+      vpd_provisoes,
+      vpd_total,
+  ):
+    campo.on_change(recalcular_vp)
+
+  recalcular_vp()
+
+
 @ui.page("/")
 def pagina_balancos():
   ui.label(
@@ -558,6 +728,7 @@ def pagina_balancos():
     aba_orc = ui.tab("Balanço Orçamentário")
     aba_pat = ui.tab("Balanço Patrimonial")
     aba_fin = ui.tab("Balanço Financeiro")
+    aba_vp = ui.tab("Variações Patrimoniais")
 
   with ui.tab_panels(abas, value=aba_orc).classes("w-full"):
     with ui.tab_panel(aba_orc):
@@ -568,6 +739,9 @@ def pagina_balancos():
 
     with ui.tab_panel(aba_fin):
       montar_aba_financeiro()
+
+    with ui.tab_panel(aba_vp):
+      montar_aba_variacoes_patrimoniais()
 
 
 ui.run(
