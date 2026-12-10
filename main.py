@@ -2,7 +2,6 @@ import os
 import re
 from nicegui import ui
 
-
 def formatar_brl(valor: float) -> str:
   numero = float(valor or 0.0)
   sinal = "-" if numero < 0 else ""
