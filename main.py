@@ -32,147 +32,13 @@ def criar_campo_moeda(label: str, valor_inicial: float):
   ).classes("w-full")
 
 
-def montar_aba_orcamentario():
-  ui.label("Balanço Orçamentário (Anexo 12) — Controle Interno").classes(
-      "text-h6 font-bold"
-  )
-  ui.label(
-      "Valores de referência consolidados (2025) — editáveis para simulação."
-  ).classes("text-caption text-grey-7 mb-2")
-
-  with ui.row().classes("w-full gap-4 items-start"):
-    with ui.column().classes("w-full md:w-1/2 gap-2"):
-      ui.label("Receitas Orçamentárias").classes("font-bold text-primary")
-      rec_prev_atual = criar_campo_moeda(
-          "Previsão Atualizada Total (R$)", 705951835.26
-      )
-      rec_realizada = criar_campo_moeda(
-          "Receitas Realizadas Total (R$)", 705345828.39
-      )
-      rec_corrente_prev = criar_campo_moeda(
-          "Receitas Correntes — Previsão Atualizada (R$)", 675791873.29
-      )
-      rec_corrente_real = criar_campo_moeda(
-          "Receitas Correntes — Realizadas (R$)", 675396194.75
-      )
-      rec_capital_prev = criar_campo_moeda(
-          "Receitas de Capital — Previsão Atualizada (R$)", 30159961.97
-      )
-      rec_capital_real = criar_campo_moeda(
-          "Receitas de Capital — Realizadas (R$)", 29949633.64
-      )
-
-    with ui.column().classes("w-full md:w-1/2 gap-2"):
-      ui.label("Despesas Orçamentárias").classes("font-bold text-primary")
-      desp_dot_atual = criar_campo_moeda(
-          "Dotação Atualizada Total (R$)", 830210654.49
-      )
-      desp_empenhada = criar_campo_moeda(
-          "Despesas Empenhadas Total (R$)", 700715166.33
-      )
-      desp_liquidada = criar_campo_moeda(
-          "Despesas Liquidadas Total (R$)", 651893482.60
-      )
-      desp_paga = criar_campo_moeda(
-          "Despesas Pagas Total (R$)", 645757002.57
-      )
-      invest_dot_atual = criar_campo_moeda(
-          "Investimentos — Dotação Atualizada (R$)", 144960001.98
-      )
-      invest_empenhado = criar_campo_moeda(
-          "Investimentos — Empenhados (R$)", 64100025.50
-      )
-
-  card_indicadores = ui.card().classes("w-full mt-4 bg-grey-1")
-  with card_indicadores:
-    ui.label("Indicadores e Alertas — Balanço Orçamentário").classes(
-        "font-bold text-subtitle1"
-    )
-    lbl_exec_rec = ui.label()
-    lbl_exec_emp = ui.label()
-    lbl_exec_liq = ui.label()
-    lbl_exec_pag = ui.label()
-    lbl_exec_inv = ui.label()
-    lbl_alerta_orc = ui.label().classes("font-bold mt-2")
-
-  def recalcular_orcamentario(_=None):
-    rp = float(rec_prev_atual.value or 0.0)
-    rr = float(rec_realizada.value or 0.0)
-    da = float(desp_dot_atual.value or 0.0)
-    de = float(desp_empenhada.value or 0.0)
-    dl = float(desp_liquidada.value or 0.0)
-    dp = float(desp_paga.value or 0.0)
-    id_val = float(invest_dot_atual.value or 0.0)
-    ie_val = float(invest_empenhado.value or 0.0)
-
-    lbl_exec_rec.text = (
-        f"Realização da Receita vs. Previsão Atualizada: {formatar_pct(rr, rp)} "
-        f"(Saldo: {formatar_brl(rr - rp)})"
-    )
-    lbl_exec_emp.text = (
-        f"Empenho vs. Dotação Atualizada: {formatar_pct(de, da)} "
-        f"(Saldo de Dotação: {formatar_brl(da - de)})"
-    )
-    lbl_exec_liq.text = (
-        f"Liquidação vs. Empenhado: {formatar_pct(dl, de)} "
-        f"(Empenhado a Liquidar: {formatar_brl(de - dl)})"
-    )
-    lbl_exec_pag.text = (
-        f"Pagamento vs. Liquidado: {formatar_pct(dp, dl)} "
-        f"(Liquidado a Pagar: {formatar_brl(dl - dp)})"
-    )
-    lbl_exec_inv.text = (
-        f"Execução de Investimentos (Empenhado / Dotação): "
-        f"{formatar_pct(ie_val, id_val)}"
-    )
-
-    alertas = []
-    if rp > 0 and (rr / rp) < 0.90:
-      alertas.append("Realização da receita abaixo de 90% da previsão.")
-    if id_val > 0 and (ie_val / id_val) < 0.50:
-      alertas.append("Execução de investimentos abaixo de 50% da dotação.")
-    if (de - dl) > 0:
-      alertas.append(
-          f"Há {formatar_brl(de - dl)} empenhados ainda não liquidados."
-      )
-
-    if alertas:
-      lbl_alerta_orc.text = "Alertas de Controle Interno: " + " | ".join(
-          alertas
-      )
-      lbl_alerta_orc.classes(replace="font-bold mt-2 text-negative")
-    else:
-      lbl_alerta_orc.text = (
-          "Controle Interno: execução dentro das faixas de referência."
-      )
-      lbl_alerta_orc.classes(replace="font-bold mt-2 text-positive")
-
-  for campo in (
-      rec_prev_atual,
-      rec_realizada,
-      rec_corrente_prev,
-      rec_corrente_real,
-      rec_capital_prev,
-      rec_capital_real,
-      desp_dot_atual,
-      desp_empenhada,
-      desp_liquidada,
-      desp_paga,
-      invest_dot_atual,
-      invest_empenhado,
-  ):
-    campo.on_value_change(recalcular_orcamentario)
-
-  recalcular_orcamentario()
-
-
 def montar_aba_patrimonial():
   ui.label("Balanço Patrimonial (Anexo 14) — Liquidez e Solvência").classes(
       "text-h6 font-bold"
   )
   ui.label(
-      "Cálculo de Liquidez Imediata, Liquidez Seca, Liquidez Corrente e "
-      "estrutura financeira/patrimonial (2025)."
+      "Análise do Ativo Circulante, Ativo Não Circulante, Liquidez Imediata, "
+      "Liquidez Seca e Passivos (2025)."
   ).classes("text-caption text-grey-7 mb-2")
 
   with ui.row().classes("w-full gap-4 items-start"):
@@ -194,6 +60,16 @@ def montar_aba_patrimonial():
           "Ativo Circulante Total (R$)", 469221467.82
       )
       ativo_fin = criar_campo_moeda("Ativo Financeiro (R$)", 390570435.23)
+
+      ui.label("Ativo Não Circulante").classes("font-bold text-primary mt-2")
+      realizavel_lp = criar_campo_moeda(
+          "Realizável a Longo Prazo (R$)", 424029345.11
+      )
+      imobilizado = criar_campo_moeda("Imobilizado (R$)", 498219157.38)
+      intangivel = criar_campo_moeda("Intangível (R$)", 0.0)
+      ativo_nao_circ = criar_campo_moeda(
+          "Ativo Não Circulante Total (R$)", 922248502.49
+      )
 
     with ui.column().classes("w-full md:w-1/2 gap-2"):
       ui.label("Passivo Circulante, Financeiro e Longo Prazo").classes(
@@ -218,7 +94,7 @@ def montar_aba_patrimonial():
 
   card_indices = ui.card().classes("w-full mt-4 bg-grey-1")
   with card_indices:
-    ui.label("Índices de Liquidez e Diagnóstico Patrimonial").classes(
+    ui.label("Índices e Diagnóstico Patrimonial").classes(
         "font-bold text-subtitle1"
     )
     lbl_liq_imediata = ui.label().classes("font-bold")
@@ -226,6 +102,9 @@ def montar_aba_patrimonial():
     lbl_liq_corrente = ui.label().classes("font-bold")
     lbl_cob_fin = ui.label()
     lbl_peso_trab = ui.label()
+    lbl_anc_resumo = ui.label().classes("font-bold mt-2")
+    lbl_anc_detalhe = ui.label()
+    lbl_anc_vs_pnc = ui.label()
     lbl_alerta_pat = ui.label().classes("font-bold mt-2")
 
   def recalcular_patrimonial(_=None):
@@ -236,33 +115,54 @@ def montar_aba_patrimonial():
     af = float(ativo_fin.value or 0.0)
     pf = float(passivo_fin.value or 0.0)
     trab = float(obrig_trab_prev.value or 0.0)
-    _ = float(aplic_curto.value or 0.0)
-    _ = float(creditos_curto.value or 0.0)
-    _ = float(fornec_curto.value or 0.0)
-    _ = float(passivo_nao_circ.value or 0.0)
-    _ = float(provisoes_lp.value or 0.0)
+
+    rlp = float(realizavel_lp.value or 0.0)
+    imo = float(imobilizado.value or 0.0)
+    intang = float(intangivel.value or 0.0)
+    anc = float(ativo_nao_circ.value or 0.0)
+    pnc = float(passivo_nao_circ.value or 0.0)
 
     liq_imed = formatar_indice(cx, pc)
     liq_seca = formatar_indice(ac - est, pc)
     liq_corr = formatar_indice(ac, pc)
 
     lbl_liq_imediata.text = (
-        f"Liquidez Imediata (Caixa e Equiv. / Passivo Circulante): {liq_imed}"
+        f"Liquidez Imediata (Caixa e Equiv. {formatar_brl(cx)} / Passivo "
+        f"Circulante {formatar_brl(pc)}): {liq_imed}"
     )
     lbl_liq_seca.text = (
-        f"Liquidez Seca ((Ativo Circulante - Estoques) / Passivo Circulante): "
+        f"Liquidez Seca ((Ativo Circulante {formatar_brl(ac)} - Estoques "
+        f"{formatar_brl(est)}) / Passivo Circulante {formatar_brl(pc)}): "
         f"{liq_seca}"
     )
     lbl_liq_corrente.text = (
-        f"Liquidez Corrente (Ativo Circulante / Passivo Circulante): {liq_corr}"
+        f"Liquidez Corrente (Ativo Circulante {formatar_brl(ac)} / Passivo "
+        f"Circulante {formatar_brl(pc)}): {liq_corr}"
     )
     lbl_cob_fin.text = (
-        f"Cobertura Financeira (Ativo Financeiro / Passivo Financeiro): "
+        f"Cobertura Financeira (Ativo Financeiro {formatar_brl(af)} / "
+        f"Passivo Financeiro {formatar_brl(pf)}): "
         f"{formatar_indice(af, pf)} | Saldo: {formatar_brl(af - pf)}"
     )
     lbl_peso_trab.text = (
-        "Participação de Obrigações Trabalhistas/Previdenciárias no Passivo "
-        f"Circulante: {formatar_pct(trab, pc)}"
+        f"Obrigações Trabalhistas/Previdenciárias CP ({formatar_brl(trab)}) "
+        f"sobre Passivo Circulante ({formatar_brl(pc)}): "
+        f"{formatar_pct(trab, pc)}"
+    )
+
+    lbl_anc_resumo.text = (
+        f"Ativo Não Circulante Total: {formatar_brl(anc)}"
+    )
+    lbl_anc_detalhe.text = (
+        f"Realizável a Longo Prazo: {formatar_brl(rlp)} "
+        f"({formatar_pct(rlp, anc)}) | Imobilizado: {formatar_brl(imo)} "
+        f"({formatar_pct(imo, anc)}) | Intangível: {formatar_brl(intang)} "
+        f"({formatar_pct(intang, anc)})"
+    )
+    lbl_anc_vs_pnc.text = (
+        f"Ativo Não Circulante ({formatar_brl(anc)}) vs. Passivo Não "
+        f"Circulante ({formatar_brl(pnc)}): Diferença de "
+        f"{formatar_brl(anc - pnc)}"
     )
 
     alertas = []
@@ -275,14 +175,23 @@ def montar_aba_patrimonial():
           "Obrigações trabalhistas/previdenciárias superam 50% do Passivo "
           "Circulante."
       )
+    if anc > 0 and (rlp / anc) > 0.40:
+      alertas.append(
+          f"Realizável a Longo Prazo ({formatar_brl(rlp)}) supera 40% do "
+          "Ativo Não Circulante — revisar recuperabilidade."
+      )
+    if (anc - pnc) < 0:
+      alertas.append(
+          f"Passivo Não Circulante supera o Ativo Não Circulante em "
+          f"{formatar_brl(pnc - anc)}."
+      )
 
     if alertas:
       lbl_alerta_pat.text = "Alertas Patrimoniais: " + " | ".join(alertas)
       lbl_alerta_pat.classes(replace="font-bold mt-2 text-warning")
     else:
       lbl_alerta_pat.text = (
-          "Controle Interno: indicadores de liquidez imediata e seca acima de "
-          "1,00."
+          "Controle Interno: indicadores dentro das faixas de referência."
       )
       lbl_alerta_pat.classes(replace="font-bold mt-2 text-positive")
 
@@ -293,6 +202,10 @@ def montar_aba_patrimonial():
       estoques,
       ativo_circ,
       ativo_fin,
+      realizavel_lp,
+      imobilizado,
+      intangivel,
+      ativo_nao_circ,
       passivo_circ,
       obrig_trab_prev,
       fornec_curto,
@@ -305,155 +218,12 @@ def montar_aba_patrimonial():
   recalcular_patrimonial()
 
 
-def montar_aba_financeiro():
-  ui.label("Balanço Financeiro (Anexo 13) — Disponibilidades e Extraorçamentário").classes(
-      "text-h6 font-bold"
-  )
-  ui.label(
-      "Acompanhamento de disponibilidades, receitas vinculadas e "
-      "movimentações extraorçamentárias (2025)."
-  ).classes("text-caption text-grey-7 mb-2")
-
-  with ui.row().classes("w-full gap-4 items-start"):
-    with ui.column().classes("w-full md:w-1/2 gap-2"):
-      ui.label("Ingressos e Saldo Inicial").classes("font-bold text-primary")
-      rec_ord = criar_campo_moeda(
-          "Receita Orçamentária — Ordinária (R$)", 351477890.30
-      )
-      rec_vinc = criar_campo_moeda(
-          "Receita Orçamentária — Vinculada (R$)", 397938445.85
-      )
-      deducoes_rec = criar_campo_moeda(
-          "(-) Deduções da Receita Orçamentária (R$)", -44070507.76
-      )
-      transf_rec = criar_campo_moeda(
-          "Transferências Financeiras Recebidas (R$)", 101319123.36
-      )
-      rec_extra = criar_campo_moeda(
-          "Recebimentos Extraorçamentários Total (R$)", 881104203.42
-      )
-      saldo_inicial = criar_campo_moeda(
-          "Saldo em Espécie — Exercício Anterior (R$)", 400626617.00
-      )
-
-    with ui.column().classes("w-full md:w-1/2 gap-2"):
-      ui.label("Dispêndios e Saldo Final").classes("font-bold text-primary")
-      desp_ord = criar_campo_moeda(
-          "Despesa Orçamentária — Ordinária (R$)", 174115653.75
-      )
-      desp_vinc = criar_campo_moeda(
-          "Despesa Orçamentária — Vinculada (R$)", 526599512.58
-      )
-      transf_conc = criar_campo_moeda(
-          "Transferências Financeiras Concedidas (R$)", 103636559.83
-      )
-      pag_extra = criar_campo_moeda(
-          "Pagamentos Extraorçamentários Total (R$)", 822463641.13
-      )
-      saldo_final = criar_campo_moeda(
-          "Saldo em Espécie — Exercício Seguinte (R$)", 461580404.88
-      )
-
-  card_fin = ui.card().classes("w-full mt-4 bg-grey-1")
-  with card_fin:
-    ui.label("Indicadores — Balanço Financeiro").classes(
-        "font-bold text-subtitle1"
-    )
-    lbl_var_caixa = ui.label().classes("font-bold")
-    lbl_vinc_ratio = ui.label()
-    lbl_extra_saldo = ui.label()
-    lbl_alerta_fin = ui.label().classes("font-bold mt-2")
-
-  def recalcular_financeiro(_=None):
-    si = float(saldo_inicial.value or 0.0)
-    sf = float(saldo_final.value or 0.0)
-    rv = float(rec_vinc.value or 0.0)
-    dv = float(desp_vinc.value or 0.0)
-    re_val = float(rec_extra.value or 0.0)
-    pe_val = float(pag_extra.value or 0.0)
-    _ = float(rec_ord.value or 0.0)
-    _ = float(deducoes_rec.value or 0.0)
-    _ = float(transf_rec.value or 0.0)
-    _ = float(desp_ord.value or 0.0)
-    _ = float(transf_conc.value or 0.0)
-
-    var_caixa = sf - si
-    lbl_var_caixa.text = (
-        f"Variação do Saldo em Espécie: {formatar_brl(var_caixa)} "
-        f"({formatar_pct(var_caixa, si)} sobre o saldo inicial)"
-    )
-    lbl_vinc_ratio.text = (
-        f"Receita Vinculada ({formatar_brl(rv)}) vs. Despesa Vinculada "
-        f"({formatar_brl(dv)}) — Diferença: {formatar_brl(rv - dv)}"
-    )
-    lbl_extra_saldo.text = (
-        f"Movimentação Extraorçamentária: Recebimentos {formatar_brl(re_val)} "
-        f"vs. Pagamentos {formatar_brl(pe_val)} "
-        f"(Saldo: {formatar_brl(re_val - pe_val)})"
-    )
-
-    alertas = []
-    if var_caixa < 0:
-      alertas.append(
-          "Houve redução do saldo em espécie no encerramento do exercício."
-      )
-    if (rv - dv) < 0:
-      alertas.append(
-          "Despesas vinculadas superaram receitas vinculadas no período."
-      )
-    if abs(re_val - pe_val) > 50000000:
-      alertas.append(
-          "Volume elevado de movimentação extraorçamentária; revisar "
-          "conciliação de depósitos/restos a pagar."
-      )
-
-    if alertas:
-      lbl_alerta_fin.text = "Alertas Financeiros: " + " | ".join(alertas)
-      lbl_alerta_fin.classes(replace="font-bold mt-2 text-warning")
-    else:
-      lbl_alerta_fin.text = (
-          "Controle Interno: variação positiva de disponibilidades no período."
-      )
-      lbl_alerta_fin.classes(replace="font-bold mt-2 text-positive")
-
-  for campo in (
-      rec_ord,
-      rec_vinc,
-      deducoes_rec,
-      transf_rec,
-      rec_extra,
-      saldo_inicial,
-      desp_ord,
-      desp_vinc,
-      transf_conc,
-      pag_extra,
-      saldo_final,
-  ):
-    campo.on_value_change(recalcular_financeiro)
-
-  recalcular_financeiro()
-
-
 @ui.page("/")
-def pagina_balancos():
-  ui.label("Controle Interno — Balanços Contábeis (Francisco Morato)").classes(
-      "text-h5 font-bold"
-  )
-
-  with ui.tabs().classes("w-full") as abas:
-    aba_orc = ui.tab("Balanço Orçamentário")
-    aba_pat = ui.tab("Balanço Patrimonial")
-    aba_fin = ui.tab("Balanço Financeiro")
-
-  with ui.tab_panels(abas, value=aba_orc).classes("w-full"):
-    with ui.tab_panel(aba_orc):
-      montar_aba_orcamentario()
-
-    with ui.tab_panel(aba_pat):
-      montar_aba_patrimonial()
-
-    with ui.tab_panel(aba_fin):
-      montar_aba_financeiro()
+def pagina_patrimonial():
+  ui.label(
+      "Controle Interno — Balanço Patrimonial (Francisco Morato)"
+  ).classes("text-h5 font-bold")
+  montar_aba_patrimonial()
 
 
 ui.run(
